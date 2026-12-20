@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>和色カメラ</title>
+<meta name="claude:search" content="カメラや写真に写ったものの色を、日本の伝統色250色の中からいちばん近い色に言い当てるWebアプリ。画面をタップした場所の色を調べ、色名・読み・カラーコードを大きな色の帯で表示し、写真と色名を一枚のカードにして保存できる。見つけた色は図鑑に集まり、全250色のコンプリートを目指すゲームとしても遊べる。カラーピッカー、伝統色図鑑。">
+<meta name="description" content="カメラや写真の色を、日本の伝統色250色からいちばん近い色に言い当てるWebアプリ。見つけた色は図鑑に集まります。">
+<meta property="og:title" content="和色カメラ">
+<meta property="og:description" content="その色、伝統色でいうと何色？ カメラを向けて250色の和色から言い当てます。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://nidoubledos.github.io/wairo_camera/">
+<meta property="og:image" content="https://nidoubledos.github.io/wairo_camera/ogp.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#151413">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23151413'/%3E%3Crect x='5' y='5' width='7' height='22' fill='%23CB1B45'/%3E%3Crect x='12.5' y='5' width='7' height='22' fill='%23F7C242'/%3E%3Crect x='20' y='5' width='7' height='22' fill='%232EA9DF'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#151413;--ink:#f3f0ea;--mute:#a8a29a;--line:#33302c;--panel:#201e1c;--c:#7b8d8e;--on:#fff;--mincho:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;--sans:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,label:focus-within{outline:3px solid #fff;outline-offset:2px}
+.app{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;height:100dvh;max-width:820px;margin:0 auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px}
+header h1{margin:0;font:800 22px/1.1 var(--mincho);letter-spacing:.08em}
+.pill{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:22px;background:var(--panel);border:1px solid var(--line);font-size:14px}
+.pill b{font-variant-numeric:tabular-nums}
+#view{position:relative;overflow:hidden;background:#000;touch-action:manipulation;user-select:none}
+#view video,#view canvas.ph{position:absolute;inset:0;width:100%;height:100%}
+#view video{object-fit:cover}
+#view canvas.ph{object-fit:contain}
+#ret{position:absolute;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px rgba(0,0,0,.5),inset 0 0 0 2px rgba(0,0,0,.35);pointer-events:none;transition:left .12s,top .12s}
+#ret::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff}
+#hint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);padding:6px 14px;border-radius:16px;background:rgba(0,0,0,.55);font-size:13px;white-space:nowrap;pointer-events:none}
+/* start */
+#start{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr);align-content:center;justify-items:center;gap:22px;padding:24px;background:#151413;overflow:hidden}
+#stripes{position:absolute;inset:0;display:flex}
+#stripes i{flex:1;height:100%}
+#start .card{position:relative;display:grid;justify-items:center;gap:18px;padding:28px 24px;border-radius:20px;background:rgba(21,20,19,.82);backdrop-filter:blur(6px);max-width:420px;width:100%;text-align:center}
+#start h2{margin:0;font:800 clamp(40px,11vw,56px)/1.05 var(--mincho);letter-spacing:.12em}
+#start p{margin:0;color:#d9d3ca;font-size:15px}
+.big{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;border-radius:26px;font-weight:700;font-size:16px}
+.primary{background:#f3f0ea;color:#151413}
+.ghost{border:1px solid #6b655e;color:#f3f0ea}
+#note{font-size:13px;color:#cfc8be}
+.priv{font-size:12px;color:#a8a29a}
+/* color band */
+#band{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;padding:16px 20px;background:var(--c);color:var(--on);transition:background .25s,color .25s;min-height:150px}
+#nm{writing-mode:vertical-rl;font:800 clamp(34px,9vw,46px)/1 var(--mincho);letter-spacing:.06em;max-height:150px}
+#info{display:grid;gap:4px}
+#ro{font:700 15px/1.2 var(--sans);letter-spacing:.14em}
+#code{font:400 15px/1.3 ui-monospace,Menlo,monospace;opacity:.92}
+#near{font-size:14px;opacity:.92}
+#mine{display:flex;align-items:center;gap:8px;font-size:13px;opacity:.92}
+#mine i{width:22px;height:22px;border-radius:50%;border:2px solid currentColor}
+/* controls */
+.bar{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;padding:10px 12px 12px;background:var(--bg)}
+.bar button,.bar label{display:grid;justify-items:center;align-content:center;gap:2px;min-height:60px;border-radius:14px;background:var(--panel);border:1px solid var(--line);font-size:12px;cursor:pointer}
+.bar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bar .shot{background:#f3f0ea;color:#151413;border-color:#f3f0ea;font-weight:700}
+.bar [hidden]{display:none}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+/* overlays */
+.ov{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;background:var(--bg)}
+.ov.on{display:flex}
+.ov header{border-bottom:1px solid var(--line)}
+.ov .body{flex:1;overflow:auto;padding:16px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+#grid div{aspect-ratio:3/4;border-radius:10px;display:flex;align-items:flex-end;justify-content:center;padding:6px 4px;font:600 13px/1.2 var(--mincho);text-align:center;border:1px solid var(--line)}
+#grid div.no{background:repeating-linear-gradient(45deg,#1d1b19 0 6px,#232120 6px 12px);color:#6f6961}
+#prog{height:8px;border-radius:4px;background:#2a2725;overflow:hidden;margin:4px 0 14px}
+#prog i{display:block;height:100%;background:linear-gradient(90deg,#CB1B45,#F7C242,#1B813E,#2EA9DF,#8F77B5)}
+.sum{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.sum b{font:800 34px/1 var(--mincho)}
+#outImg{display:block;max-width:100%;max-height:62dvh;margin:0 auto;border-radius:10px}
+#saveNote{margin:12px auto 0;max-width:520px;font-size:14px;color:var(--mute);text-align:center}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:14px}
+.row .big{width:auto;padding:0 22px}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 64px);transform:translate(-50%,-20px);opacity:0;z-index:30;padding:10px 18px;border-radius:22px;background:#f3f0ea;color:#151413;font-weight:700;font-size:15px;transition:.3s;pointer-events:none;white-space:nowrap}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media(min-width:760px){.app{max-width:1100px;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto minmax(0,1fr) auto}header.top{grid-column:1/-1}#view{grid-row:2/4}#band{grid-column:2;grid-row:2;grid-template-columns:1fr;justify-items:center;text-align:center;align-content:center}#nm{max-height:260px;font-size:56px}.bar{grid-column:2;grid-row:3;grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <h1>和色カメラ</h1>
+    <button class="pill" id="openDex" aria-label="和色図鑑を開く">図鑑 <b id="cnt">0</b>/250</button>
+  </header>
+  <div id="view">
+    <video id="vid" playsinline muted autoplay hidden></video>
+    <canvas id="ph" class="ph" hidden></canvas>
+    <div id="ret" hidden></div>
+    <div id="hint" hidden>色を調べたい場所をタップ</div>
+    <div id="start">
+      <div id="stripes" aria-hidden="true"></div>
+      <div class="card">
+        <h2>和色カメラ</h2>
+        <p>目の前の色が、日本の伝統色でいうと何色なのか。<br>カメラを向けて、250色の和色から言い当てます。</p>
+        <button class="big primary" id="goLive">カメラを起動</button>
+        <label class="big ghost" id="goPhoto" for="file" tabindex="0">写真を撮る・選ぶ</label>
+        <div id="note" hidden></div>
+        <p class="priv">写真や映像はこの端末の中だけで処理され、どこにも送られません。</p>
+      </div>
+    </div>
+  </div>
+  <section id="band" aria-live="polite">
+    <div id="nm">和色</div>
+    <div id="info">
+      <div id="ro">WAIRO</div>
+      <div id="code">#7B8D8E</div>
+      <div id="near">カメラか写真で色を探そう</div>
+      <div id="mine" hidden><i id="mineSw"></i><span id="mineTx"></span></div>
+    </div>
+  </section>
+  <nav class="bar">
+    <button id="shot" class="shot" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></svg>撮る</button>
+    <button id="back" hidden><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/></svg>カメラへ</button>
+    <label id="pick" for="file" tabindex="0"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/></svg>写真</label>
+    <button id="flip" hidden><svg viewBox="0 0 24 24"><path d="M4 8h12l-3-3M20 16H8l3 3"/></svg>切替</button>
+    <button id="save"><svg viewBox="0 0 24 24"><path d="M12 4v11m-4-4 4 4 4-4M5 19h14"/></svg>カード</button>
+    <button id="copy"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>コピー</button>
+  </nav>
+</div>
+<input type="file" id="file" accept="image/*" aria-label="写真を撮る・選ぶ">
+
+<div class="ov" id="dex" role="dialog" aria-label="和色図鑑">
+  <header><h1>和色図鑑</h1><button class="pill" data-close>閉じる</button></header>
+  <div class="body">
+    <div class="sum"><span>見つけた和色</span><span><b id="cnt2">0</b> / 250</span></div>
+    <div id="prog"><i style="width:0"></i></div>
+    <div id="grid"></div>
+  </div>
+</div>
+<div class="ov" id="out" role="dialog" aria-label="カードを保存">
+  <header><h1>和色カード</h1><button class="pill" data-close>閉じる</button></header>
+  <div class="body">
+    <img id="outImg" alt="写真と和色名のカード">
+    <div class="row">
+      <button class="big primary" id="dl" hidden>画像を保存</button>
+      <button class="big ghost" id="share" hidden>シェア</button>
+    </div>
+    <p id="saveNote">画像を長押しすると保存できます。</p>
+  </div>
+</div>
+<div id="toast"></div>
+<script>
+const C=[["撫子","NADESHIKO","#DC9FB4"],["紅梅","KOHBAI","#E16B8C"],["蘇芳","SUOH","#8E354A"],["退紅","TAIKOH","#F8C3CD"],["一斥染","IKKONZOME","#F4A7B9"],["桑染","KUWAZOME","#64363C"],["桃","MOMO","#F596AA"],["苺","ICHIGO","#B5495B"],["薄紅","USUBENI","#E87A90"],["今様","IMAYOH","#D05A6E"],["中紅","NAKABENI","#DB4D6D"],["桜","SAKURA","#FEDFE1"],["梅鼠","UMENEZUMI","#9E7A7A"],["韓紅花","KARAKURENAI","#D0104C"],["燕脂","ENJI","#9F353A"],["紅","KURENAI","#CB1B45"],["鴇","TOKI","#EEA9A9"],["長春","CYOHSYUN","#BF6766"],["深緋","KOKIAKE","#86473F"],["桜鼠","SAKURANEZUMI","#B19693"],["甚三紅","JINZAMOMI","#EB7A77"],["小豆","AZUKI","#954A45"],["蘇芳香","SUOHKOH","#A96360"],["赤紅","AKABENI","#CB4042"],["真朱","SHINSYU","#AB3B3A"],["灰桜","HAIZAKURA","#D7C4BB"],["栗梅","KURIUME","#904840"],["海老茶","EBICHA","#734338"],["銀朱","GINSYU","#C73E3A"],["黒鳶","KUROTOBI","#554236"],["紅鳶","BENITOBI","#994639"],["曙","AKEBONO","#F19483"],["紅樺","BENIKABA","#B54434"],["水がき","MIZUGAKI","#B9887D"],["珊瑚朱","SANGOSYU","#F17C67"],["紅檜皮","BENIHIWADA","#884C3A"],["猩猩緋","SYOJYOHI","#E83015"],["鉛丹","ENTAN","#D75455"],["芝翫茶","SHIKANCHA","#B55D4C"],["檜皮","HIWADA","#854836"],["柿渋","KAKISHIBU","#A35E47"],["緋","AKE","#CC543A"],["鳶","TOBI","#724832"],["紅緋","BENIHI","#F75C2F"],["栗皮茶","KURIKAWACHA","#6A4028"],["弁柄","BENGARA","#9A5034"],["照柿","TERIGAKI","#C46243"],["江戸茶","EDOCHA","#AF5F3C"],["洗朱","ARAISYU","#FB966E"],["百塩茶","MOMOSHIOCHA","#724938"],["唐茶","KARACHA","#B47157"],["ときがら茶","TOKIGARACHA","#DB8E71"],["黄丹","OHNI","#F05E1C"],["纁","SOHI","#ED784A"],["遠州茶","ENSYUCHA","#CA7853"],["樺茶","KABACHA","#B35C37"],["焦茶","KOGECHA","#563F2E"],["赤香","AKAKOH","#E3916E"],["雀茶","SUZUMECHA","#8F5A3C"],["宍","SHISHI","#F0A986"],["宗伝唐茶","SODENKARACHA","#A0674B"],["樺","KABA","#C1693C"],["深支子","KOKIKUCHINASHI","#FB9966"],["胡桃","KURUMI","#947A6D"],["代赭","TAISYA","#A36336"],["洗柿","ARAIGAKI","#E79460"],["黄櫨染","KOHROZEN","#7D532C"],["赤朽葉","AKAKUCHIBA","#C78550"],["礪茶","TONOCHA","#985F2A"],["赤白橡","AKASHIROTSURUBAMI","#E1A679"],["煎茶","SENCHA","#855B32"],["萱草","KANZO","#FC9F4D"],["洒落柿","SHAREGAKI","#FFBA84"],["紅鬱金","BENIUKON","#E98B2A"],["梅染","UMEZOME","#E9A368"],["枇杷茶","BIWACHA","#B17844"],["丁子茶","CHOJICHA","#96632E"],["憲法染","KENPOHZOME","#43341B"],["琥珀","KOHAKU","#CA7A2C"],["薄柿","USUGAKI","#ECB88A"],["伽羅","KYARA","#78552B"],["丁子染","CHOJIZOME","#B07736"],["柴染","FUSHIZOME","#967249"],["朽葉","KUCHIBA","#E2943B"],["金茶","KINCHA","#C7802D"],["狐","KITSUNE","#9B6E23"],["煤竹","SUSUTAKE","#6E552F"],["薄香","USUKOH","#EBB471"],["砥粉","TONOKO","#D7B98E"],["銀煤竹","GINSUSUTAKE","#82663A"],["黄土","OHDO","#B68E55"],["白茶","SHIRACHA","#BC9F77"],["媚茶","KOBICHA","#876633"],["黄唐茶","KIGARACHA","#C18A26"],["山吹","YAMABUKI","#FFB11B"],["山吹茶","YAMABUKICHA","#D19826"],["櫨染","HAJIZOME","#DDA52D"],["桑茶","KUWACHA","#C99833"],["玉子","TAMAGO","#F9BF45"],["白橡","SHIROTSURUBAMI","#DCB879"],["黄橡","KITSURUBAMI","#BA9132"],["玉蜀黍","TAMAMOROKOSHI","#E8B647"],["花葉","HANABA","#F7C242"],["生壁","NAMAKABE","#7D6C46"],["鳥の子","TORINOKO","#DAC9A6"],["浅黄","USUKI","#FAD689"],["黄朽葉","KIKUCHIBA","#D9AB42"],["梔子","KUCHINASHI","#F6C555"],["籐黄","TOHOH","#FFC408"],["鬱金","UKON","#EFBB24"],["芥子","KARASHI","#CAAD5F"],["肥後煤竹","HIGOSUSUTAKE","#8D742A"],["利休白茶","RIKYUSHIRACHA","#B4A582"],["灰汁","AKU","#877F6C"],["利休茶","RIKYUCHA","#897D55"],["路考茶","ROKOHCHA","#74673E"],["菜種油","NATANEYU","#A28C37"],["鶯茶","UGUISUCHA","#6C6024"],["黄海松茶","KIMIRUCHA","#867835"],["海松茶","MIRUCHA","#62592C"],["刈安","KARIYASU","#E9CD4C"],["菜の花","NANOHANA","#F7D94C"],["黄蘗","KIHADA","#FBE251"],["蒸栗","MUSHIKURI","#D9CD90"],["青朽葉","AOKUCHIBA","#ADA142"],["女郎花","OMINAESHI","#DDD23B"],["鶸茶","HIWACHA","#A5A051"],["鶸","HIWA","#BEC23F"],["鶯","UGUISU","#6C6A2D"],["柳茶","YANAGICHA","#939650"],["苔","KOKE","#838A2D"],["麹塵","KIKUJIN","#B1B479"],["璃寛茶","RIKANCHA","#616138"],["藍媚茶","AIKOBICHA","#4B4E2A"],["海松","MIRU","#5B622E"],["千歳茶","SENSAICHA","#4D5139"],["梅幸茶","BAIKOCHA","#89916B"],["鶸萌黄","HIWAMOEGI","#90B44B"],["柳染","YANAGIZOME","#91AD70"],["裏柳","URAYANAGI","#B5CAA0"],["岩井茶","IWAICHA","#646A58"],["萌黄","MOEGI","#7BA23F"],["苗","NAE","#86C166"],["柳煤竹","YANAGISUSUTAKE","#4A593D"],["松葉","MATSUBA","#42602D"],["青丹","AONI","#516E41"],["薄青","USUAO","#91B493"],["柳鼠","YANAGINEZUMI","#808F7C"],["常磐","TOKIWA","#1B813E"],["若竹","WAKATAKE","#5DAC81"],["千歳緑","CHITOSEMIDORI","#36563C"],["緑","MIDORI","#227D51"],["白緑","BYAKUROKU","#A8D8B9"],["老竹","OITAKE","#6A8372"],["木賊","TOKUSA","#2D6D4B"],["御納戸茶","ONANDOCHA","#465D4C"],["緑青","ROKUSYOH","#24936E"],["錆青磁","SABISEIJI","#86A697"],["青竹","AOTAKE","#00896C"],["ビロード","VELUDO","#096148"],["虫襖","MUSHIAO","#20604F"],["藍海松茶","AIMIRUCHA","#0F4C3A"],["沈香茶","TONOCHA","#4F726C"],["青緑","AOMIDORI","#00AA90"],["青磁","SEIJI","#69B0AC"],["鉄","TETSU","#26453D"],["水浅葱","MIZUASAGI","#66BAB7"],["青碧","SEIHEKI","#268785"],["錆鉄御納戸","SABITETSUONANDO","#405B55"],["高麗納戸","KORAINANDO","#305A56"],["白群","BYAKUGUN","#78C2C4"],["御召茶","OMESHICHA","#376B6D"],["瓶覗","KAMENOZOKI","#A5DEE4"],["深川鼠","FUKAGAWANEZUMI","#77969A"],["錆浅葱","SABIASAGI","#6699A1"],["水","MIZU","#81C7D4"],["浅葱","ASAGI","#33A6B8"],["御納戸","ONANDO","#0C4842"],["藍","AI","#0D5661"],["新橋","SHINBASHI","#0089A7"],["錆御納戸","SABIONANDO","#336774"],["鉄御納戸","TETSUONANDO","#255359"],["花浅葱","HANAASAGI","#1E88A8"],["藍鼠","AINEZUMI","#566C73"],["舛花","MASUHANA","#577C8A"],["空","SORA","#58B2DC"],["熨斗目花","NOSHIMEHANA","#2B5F75"],["千草","CHIGUSA","#3A8FB7"],["御召御納戸","OMESHIONANDO","#2E5C6E"],["縹","HANADA","#006284"],["勿忘草","WASURENAGUSA","#7DB9DE"],["群青","GUNJYO","#51A8DD"],["露草","TSUYUKUSA","#2EA9DF"],["黒橡","KUROTSURUBAMI","#0B1013"],["紺","KON","#0F2540"],["褐","KACHI","#08192D"],["瑠璃","RURI","#005CAF"],["瑠璃紺","RURIKON","#0B346E"],["紅碧","BENIMIDORI","#7B90D2"],["藤鼠","FUJINEZUMI","#6E75A4"],["鉄紺","TETSUKON","#261E47"],["紺青","KONJYO","#113285"],["紅掛花","BENIKAKEHANA","#4E4F97"],["紺桔梗","KONKIKYO","#211E55"],["藤","FUJI","#8B81C3"],["二藍","FUTAAI","#70649A"],["楝","OUCHI","#9B90C2"],["藤紫","FUJIMURASAKI","#8A6BBE"],["桔梗","KIKYO","#6A4C9C"],["紫苑","SHION","#8F77B5"],["滅紫","MESSHI","#533D5B"],["薄","USU","#B28FCE"],["半","HASHITA","#986DB2"],["江戸紫","EDOMURASAKI","#77428D"],["紫紺","SHIKON","#3C2F41"],["深紫","KOKIMURASAKI","#4A225D"],["菫","SUMIRE","#66327C"],["紫","MURASAKI","#592C63"],["菖蒲","AYAME","#6F3381"],["藤煤竹","FUJISUSUTAKE","#574C57"],["紅藤","BENIFUJI","#B481BB"],["黒紅","KUROBENI","#3F2B36"],["茄子紺","NASUKON","#572A3F"],["葡萄鼠","BUDOHNEZUMI","#5E3D50"],["鳩羽鼠","HATOBANEZUMI","#72636E"],["杜若","KAKITSUBATA","#622954"],["蒲葡","EBIZOME","#6D2E5B"],["牡丹","BOTAN","#C1328E"],["梅紫","UMEMURASAKI","#A8497A"],["似紫","NISEMURASAKI","#562E37"],["躑躅","TSUTSUJI","#E03C8A"],["紫鳶","MURASAKITOBI","#60373E"],["白練","SHIRONERI","#FCFAF2"],["胡粉","GOFUN","#FFFFFB"],["白鼠","SHIRONEZUMI","#BDC0BA"],["銀鼠","GINNEZUMI","#91989F"],["鉛","NAMARI","#787878"],["灰","HAI","#828282"],["素鼠","SUNEZUMI","#787D7B"],["利休鼠","RIKYUNEZUMI","#707C74"],["鈍","NIBI","#656765"],["青鈍","AONIBI","#535953"],["溝鼠","DOBUNEZUMI","#4F4F48"],["紅消鼠","BENIKESHINEZUMI","#52433D"],["藍墨茶","AISUMICHA","#373C38"],["檳榔子染","BINROJIZOME","#3A3226"],["消炭","KESHIZUMI","#434343"],["墨","SUMI","#1C1C1C"],["黒","KURO","#080808"],["呂","RO","#0C0C0C"]];
+{
+const $=id=>document.getElementById(id);
+// ---- color math ----
+const lin=v=>(v/=255)<=0.04045?v/12.92:((v+0.055)/1.055)**2.4;
+function lab(r,g,b){const R=lin(r),G=lin(g),B=lin(b);let x=(R*.4124+G*.3576+B*.1805)/.95047,y=R*.2126+G*.7152+B*.0722,z=(R*.0193+G*.1192+B*.9505)/1.08883;const f=t=>t>0.008856?Math.cbrt(t):7.787*t+16/116;x=f(x);y=f(y);z=f(z);return[116*y-16,500*(x-y),200*(y-z)]}
+function de00(a,b){const[L1,a1,b1]=a,[L2,a2,b2]=b,rad=Math.PI/180;const C1=Math.hypot(a1,b1),C2=Math.hypot(a2,b2),Cb=(C1+C2)/2,G=.5*(1-Math.sqrt(Cb**7/(Cb**7+25**7)));const ap1=a1*(1+G),ap2=a2*(1+G),Cp1=Math.hypot(ap1,b1),Cp2=Math.hypot(ap2,b2);let h1=Math.atan2(b1,ap1)/rad;if(h1<0)h1+=360;let h2=Math.atan2(b2,ap2)/rad;if(h2<0)h2+=360;const dL=L2-L1,dC=Cp2-Cp1;let dh=0;if(Cp1*Cp2){dh=h2-h1;if(dh>180)dh-=360;else if(dh<-180)dh+=360}const dH=2*Math.sqrt(Cp1*Cp2)*Math.sin(dh*rad/2);const Lb=(L1+L2)/2,Cpb=(Cp1+Cp2)/2;let hb=h1+h2;if(Cp1*Cp2){hb=Math.abs(h1-h2)>180?(h1+h2+(h1+h2<360?360:-360))/2:(h1+h2)/2}const T=1-.17*Math.cos((hb-30)*rad)+.24*Math.cos(2*hb*rad)+.32*Math.cos((3*hb+6)*rad)-.2*Math.cos((4*hb-63)*rad);const dT=30*Math.exp(-(((hb-275)/25)**2)),Rc=2*Math.sqrt(Cpb**7/(Cpb**7+25**7)),Sl=1+.015*(Lb-50)**2/Math.sqrt(20+(Lb-50)**2),Sc=1+.045*Cpb,Sh=1+.015*Cpb*T,Rt=-Math.sin(2*dT*rad)*Rc;return Math.sqrt((dL/Sl)**2+(dC/Sc)**2+(dH/Sh)**2+Rt*(dC/Sc)*(dH/Sh))}
+const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const toHex=c=>'#'+c.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('').toUpperCase();
+const COL=C.map(([n,r,h],i)=>({i,n,r,h,rgb:hx(h),lab:lab(...hx(h))}));
+function nearest(rgb){const l=lab(...rgb);let best=COL[0],d=1e9;for(const c of COL){const e=de00(l,c.lab);if(e<d){d=e;best=c}}return{c:best,d}}
+const lum=([r,g,b])=>(.2126*lin(r)+.7152*lin(g)+.0722*lin(b));
+const onCol=rgb=>lum(rgb)>.36?'#1c1c1c':'#ffffff';
+const nearWord=d=>d<3?'ほぼ同じ色':d<6?'かなり近い':d<10?'近い':d<16?'やや遠い':'いちばん近い候補';
+const GET=10; // 図鑑に入る近さ(ΔE2000)
+
+// ---- collection ----
+let found={};try{found=JSON.parse(localStorage.getItem('wairo-found')||'{}')||{}}catch(e){found={}}
+const saveFound=()=>{try{localStorage.setItem('wairo-found',JSON.stringify(found))}catch(e){}};
+function count(){const n=Object.keys(found).length;$('cnt').textContent=n;$('cnt2').textContent=n;$('prog').firstElementChild.style.width=(n/2.5)+'%'}
+function register(c,d){if(d>GET)return;if(found[c.n])return;found[c.n]=Date.now();saveFound();count();toast('新しい和色「'+c.n+'」を見つけた　'+Object.keys(found).length+'/250')}
+let tt;function toast(s){const t=$('toast');t.textContent=s;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
+
+// ---- state ----
+const vid=$('vid'),ph=$('ph'),view=$('view'),ret=$('ret');
+const sc=document.createElement('canvas'),sx=sc.getContext('2d',{willReadFrequently:true});
+let mode='none',stream=null,facing='environment',pt=[.5,.5],cur=null,avg=null,timer=0,liveOK=true;
+
+// start screen stripes
+$('stripes').innerHTML=COL.filter((c,i)=>i%2==0).map(c=>'<i style="background:'+c.h+'"></i>').join('');
+
+function canLive(){if(!navigator.mediaDevices?.getUserMedia)return false;const fp=document.permissionsPolicy||document.featurePolicy;if(fp?.allowsFeature&&!fp.allowsFeature('camera'))return false;return true}
+if(!canLive()){liveOK=false;$('goLive').hidden=true;$('goPhoto').classList.replace('ghost','primary');noteNoLive()}
+function noteNoLive(){const n=$('note');n.hidden=false;n.textContent='この画面ではライブカメラが使えないので、写真を撮って色を調べます。'}
+
+// geometry: map between view px and source normalized coords
+function geo(){const r=view.getBoundingClientRect();let sw,sh,cover;if(mode=='live'){sw=vid.videoWidth;sh=vid.videoHeight;cover=true}else{sw=ph.width;sh=ph.height;cover=false}if(!sw||!sh)return null;const s=cover?Math.max(r.width/sw,r.height/sh):Math.min(r.width/sw,r.height/sh);const dw=sw*s,dh=sh*s;return{r,dw,dh,ox:(r.width-dw)/2,oy:(r.height-dh)/2}}
+function placeRet(){const g=geo();if(!g)return;ret.hidden=false;ret.style.left=(g.ox+pt[0]*g.dw)+'px';ret.style.top=(g.oy+pt[1]*g.dh)+'px'}
+view.addEventListener('pointerup',e=>{if(mode=='none'||e.target.closest('#start'))return;const g=geo();if(!g)return;const nx=(e.clientX-g.r.left-g.ox)/g.dw,ny=(e.clientY-g.r.top-g.oy)/g.dh;if(nx<0||nx>1||ny<0||ny>1)return;pt=[nx,ny];placeRet();avg=null;if(mode=='photo'){sample(ph);if(cur)register(cur.c,cur.d)}});
+addEventListener('resize',placeRet);
+
+function sample(src){const sw=src.videoWidth||src.width,sh=src.videoHeight||src.height;if(!sw)return;const W=240,H=Math.round(W*sh/sw);if(sc.width!=W||sc.height!=H){sc.width=W;sc.height=H}sx.drawImage(src,0,0,W,H);const cx=Math.round(pt[0]*(W-1)),cy=Math.round(pt[1]*(H-1)),k=3;const x0=Math.max(0,cx-k),y0=Math.max(0,cy-k),w=Math.min(W,cx+k+1)-x0,h=Math.min(H,cy+k+1)-y0;const d=sx.getImageData(x0,y0,w,h).data;let r=0,g=0,b=0,n=0;for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2];n++}let rgb=[r/n,g/n,b/n];if(mode=='live'&&avg)rgb=rgb.map((v,i)=>avg[i]*.6+v*.4);avg=rgb;show(rgb)}
+function show(rgb){const m=nearest(rgb);cur={...m,rgb};const c=m.c,on=onCol(c.rgb);document.documentElement.style.setProperty('--c',c.h);document.documentElement.style.setProperty('--on',on);$('nm').textContent=c.n;$('ro').textContent=c.r;$('code').textContent=c.h+'　RGB '+c.rgb.join(', ');$('near').textContent=nearWord(m.d)+'（色差 '+m.d.toFixed(1)+'）';$('mine').hidden=false;$('mineSw').style.background=toHex(rgb);$('mineTx').textContent='実際の色 '+toHex(rgb)+(found[c.n]?'　図鑑登録済み':'')}
+
+async function startLive(){try{stop();stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:1280},height:{ideal:720}},audio:false});vid.srcObject=stream;await vid.play();mode='live';vid.hidden=false;ph.hidden=true;$('start').hidden=true;$('hint').hidden=false;setTimeout(()=>$('hint').hidden=true,3500);bar();placeRet();loop()}catch(e){liveOK=false;$('goLive').hidden=true;$('goPhoto').classList.replace('ghost','primary');noteNoLive();$('start').hidden=false;mode='none';bar()}}
+function stop(){cancelAnimationFrame(timer);if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+let last=0;function loop(t=0){timer=requestAnimationFrame(loop);if(t-last<110||mode!='live'||vid.readyState<2)return;last=t;sample(vid)}
+
+function freeze(){if(mode!='live')return;ph.width=vid.videoWidth;ph.height=vid.videoHeight;ph.getContext('2d').drawImage(vid,0,0);stop();mode='photo';vid.hidden=true;ph.hidden=false;avg=null;sample(ph);if(cur)register(cur.c,cur.d);bar();placeRet()}
+function loadFile(f){if(!f)return;const img=new Image();const u=URL.createObjectURL(f);img.onload=()=>{const m=1600,s=Math.min(1,m/Math.max(img.naturalWidth,img.naturalHeight));ph.width=Math.round(img.naturalWidth*s);ph.height=Math.round(img.naturalHeight*s);ph.getContext('2d').drawImage(img,0,0,ph.width,ph.height);URL.revokeObjectURL(u);stop();mode='photo';pt=[.5,.5];avg=null;vid.hidden=true;ph.hidden=false;$('start').hidden=true;$('hint').hidden=false;setTimeout(()=>$('hint').hidden=true,3500);bar();placeRet();sample(ph);if(cur)register(cur.c,cur.d)};img.onerror=()=>{URL.revokeObjectURL(u);toast('この画像は読み込めませんでした')};img.src=u}
+$('file').addEventListener('change',e=>{loadFile(e.target.files[0]);e.target.value=''});
+for(const l of[$('goPhoto'),$('pick')])l.addEventListener('keydown',e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();$('file').click()}});
+view.addEventListener('dragover',e=>e.preventDefault());view.addEventListener('drop',e=>{e.preventDefault();loadFile(e.dataTransfer.files[0])});
+
+function bar(){$('shot').hidden=mode!='live';$('flip').hidden=mode!='live';$('back').hidden=!(mode=='photo'&&liveOK);$('save').disabled=$('copy').disabled=!cur}
+$('goLive').onclick=startLive;$('shot').onclick=freeze;$('back').onclick=startLive;
+$('flip').onclick=()=>{facing=facing=='environment'?'user':'environment';startLive()};
+$('copy').onclick=async()=>{if(!cur)return;const s=cur.c.n+' '+cur.c.r+' '+cur.c.h;try{await navigator.clipboard.writeText(s);toast('コピーしました：'+s)}catch(e){toast(s)}};
+
+// ---- dex ----
+function openDex(){$('grid').innerHTML=COL.map(c=>found[c.n]?'<div style="background:'+c.h+';color:'+onCol(c.rgb)+'" title="'+c.n+' '+c.h+'">'+c.n+'</div>':'<div class="no">？</div>').join('');$('dex').classList.add('on')}
+$('openDex').onclick=openDex;
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.ov').classList.remove('on'));
+addEventListener('keydown',e=>{if(e.key=='Escape')document.querySelectorAll('.ov.on').forEach(o=>o.classList.remove('on'));if(e.key==' '&&mode=='live'&&e.target==document.body){e.preventDefault();freeze()}});
+
+// ---- card ----
+let blob=null,dls=null;
+window.claude?.use?.('downloads').then(d=>{dls=d}).catch(()=>{});
+async function makeCard(){if(!cur)return;if(mode=='live')freeze();try{await document.fonts.load('800 120px "Shippori Mincho"',cur.c.n);await document.fonts.load('700 30px "Zen Kaku Gothic New"')}catch(e){}
+const W=1080,H=1350,PH=880,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');const c=cur.c,on=onCol(c.rgb);
+x.fillStyle='#111';x.fillRect(0,0,W,PH);const s=Math.max(W/ph.width,PH/ph.height),dw=ph.width*s,dh=ph.height*s;let ox=(W-dw)/2,oy=(PH-dh)/2;const px=pt[0]*dw+ox,py=pt[1]*dh+oy;
+// keep the picked point in frame
+if(px<80)ox+=Math.min(-ox,80-px);if(px>W-80)ox-=Math.min(dw-W+ox,px-(W-80));if(py<80)oy+=Math.min(-oy,80-py);if(py>PH-80)oy-=Math.min(dh-PH+oy,py-(PH-80));
+x.drawImage(ph,ox,oy,dw,dh);const qx=pt[0]*dw+ox,qy=pt[1]*dh+oy;x.lineWidth=8;x.strokeStyle='rgba(0,0,0,.45)';x.beginPath();x.arc(qx,qy,46,0,7);x.stroke();x.lineWidth=5;x.strokeStyle='#fff';x.beginPath();x.arc(qx,qy,46,0,7);x.stroke();
+x.fillStyle=c.h;x.fillRect(0,PH,W,H-PH);x.fillStyle=on;
+// vertical name
+const chars=[...c.n],fs=chars.length>3?96:120;x.font='800 '+fs+'px "Shippori Mincho",serif';x.textAlign='center';x.textBaseline='top';chars.forEach((ch,i)=>x.fillText(ch,140,PH+52+i*fs*1.02));
+x.textAlign='left';x.font='700 34px "Zen Kaku Gothic New",sans-serif';x.fillText(c.r.split('').join(' '),280,PH+70);
+x.font='400 30px ui-monospace,Menlo,monospace';x.fillText(c.h+'   RGB '+c.rgb.join(', '),280,PH+130);
+x.font='400 28px "Zen Kaku Gothic New",sans-serif';x.globalAlpha=.85;x.fillText(nearWord(cur.d)+'（色差 '+cur.d.toFixed(1)+'）',280,PH+182);x.globalAlpha=1;
+x.fillStyle=toHex(cur.rgb);x.fillRect(280,PH+250,56,56);x.strokeStyle=on;x.lineWidth=3;x.strokeRect(280,PH+250,56,56);x.fillStyle=on;x.font='400 26px "Zen Kaku Gothic New",sans-serif';x.fillText('写真の色 '+toHex(cur.rgb),352,PH+264);
+x.font='800 34px "Shippori Mincho",serif';x.textAlign='right';x.fillText('和色カメラ',W-48,H-70);x.font='400 24px "Zen Kaku Gothic New",sans-serif';x.globalAlpha=.8;x.fillText('図鑑 '+Object.keys(found).length+' / 250',W-48,H-112);x.globalAlpha=1;
+blob=await new Promise(r=>cv.toBlob(r,'image/png'));$('outImg').src=cv.toDataURL('image/png');
+const inClaude=!!window.claude;$('dl').hidden=!(dls||!inClaude);
+const file=new File([blob],'wairo-'+c.r.toLowerCase()+'.png',{type:'image/png'});$('share').hidden=inClaude||!navigator.canShare?.({files:[file]});$('share').onclick=()=>navigator.share({files:[file],text:'和色カメラで「'+c.n+'」を見つけた'}).catch(()=>{});
+$('saveNote').textContent=$('dl').hidden?'画像を長押しすると保存できます。':'画像を長押ししても保存できます。';$('out').classList.add('on')}
+$('save').onclick=makeCard;
+$('dl').onclick=async()=>{if(!blob||!cur)return;const name='wairo-'+cur.c.r.toLowerCase()+'.png';if(dls){try{await dls.save({filename:name,data:blob});toast('保存しました')}catch(e){if(e?.code!='declined')$('saveNote').textContent='ここでは保存できませんでした。画像を長押しして保存してください。'}}else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}};
+
+count();bar();
+}
+</script>
+</body>
+</html>
